@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kaldif Crypto Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="brand"><div class="logo">K</div><h1>Kaldif Crypto Simulator</h1></div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button id="btn-help" class="help-btn" title="Bantuan">Help</button>
+        <div id="user-area"></div>
+        <button id="btn-logout" style="display:none;margin-left:8px">Logout</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Authentication: local Register / Login -->
+      <section id="auth">
+        <div class="card">
+          <h3>Akses Aplikasi</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <label>Username: <input id="username" /></label>
+            <label>Password: <input id="password" type="password" /></label>
+            <button id="btn-register">Daftar</button>
+            <button id="btn-login">Login</button>
+          </div>
+          <div style="margin-top:8px;color:var(--muted);font-size:12px">Daftar lalu login untuk mengakses dashboard. Data akun dan simulasi disimpan **lokal** di browser (localStorage) — tidak ada backend.</div>
+        </div>
+      </section>
+
+      <section id="dashboard" class="hidden" style="display:none">
+        <div class="grid">
+          <div class="card" id="controls">
+            <h3>Kontrol</h3>
+            <div>
+              <label>Perbarui setiap: <input id="refresh-interval-value" type="number" value="10" min="1" style="width:80px" />
+                <select id="refresh-interval-unit" style="margin-left:8px">
+                  <option value="s">detik</option>
+                  <option value="m">menit</option>
+                  <option value="h">jam</option>
+                </select>
+              </label>
+            </div>
+            <div>
+              <label>Mulai saldo simulasi: <input id="start-balance" type="number" value="10000" /></label>
+              <label>Currency: 
+                <select id="currency-select" disabled>
+                  <option value="usd">USD</option>
+                  <option value="idr">IDR</option>
+                </select>
+              </label>
+            </div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+              <label>Target Profit (%) <input id="target-profit" type="number" value="5" min="0" step="0.1" style="width:80px" disabled/></label>
+              <label>Stop Loss (%) <input id="stop-loss" type="number" value="2" min="0" step="0.1" style="width:80px" disabled/></label>
+              <label>Volatility Threshold (%) <input id="vol-threshold" type="number" value="5" min="0" step="0.1" style="width:90px" disabled/></label>
+              <label>Safe Zone (%) <input id="safe-zone" type="number" value="3" min="0" step="0.1" style="width:80px" disabled/></label>
+              <label>Caution Zone (%) <input id="caution-zone" type="number" value="6" min="0" step="0.1" style="width:90px" disabled/></label>
+            </div>
+            <!-- Server sync and local persistence removed for public, static deployment -->
+            <div>
+              <button id="btn-reset-sim">Reset Simulasi</button>
+              <button id="btn-demo-statuses" title="Isi contoh SAFE/CAUTION/DANGER dan rekomendasi">Terapkan Contoh Status</button>
+              <label style="margin-left:8px"><input id="toggle-demo-mode" type="checkbox" /> Demo Mode (non-real-time prices)</label>
+              <!-- Local persistence removed for static public deployment -->
+            </div>
+          </div>
+
+          <div class="card" id="portfolio">
+            <h3>Portofolio</h3>
+            <div id="portfolio-details"></div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card" id="price-feed">
+            <h3>Harga Realtime (Top 250)</h3>
+            <div class="controls-inline">
+              <input id="search-coin" placeholder="Cari koin (symbol atau nama)" disabled />
+              <small class="note">Klik tombol 'Beli' untuk memilih cepat</small>
+            </div>
+              <table id="coins-table">
+              <thead><tr><th>Koin</th><th>Harga (fiat)</th><th>Avg (N terakhir)</th><th>Perubahan 24h</th><th>Volatilitas</th><th>Status</th><th>Rekomendasi</th><th></th>Aksi</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="card" id="prediction">
+            <h3>Histori Harga (10 hari)</h3>
+            <div id="prediction-explainer">Pilih koin untuk melihat histori harga 10 hari terakhir (daily).</div>
+            <div style="margin-top:8px">
+              <label>Pilih koin historis: 
+                <select id="historical-coin-select"></select>
+              </label>
+              <button id="btn-show-history">Tampilkan 10 Hari</button>
+            </div>
+            <div id="historical-results" style="margin-top:8px">
+              <table id="historical-table"><thead><tr><th>Tanggal</th><th>Harga (fiat)</th></tr></thead><tbody></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="simulator">
+          <h3>Simulator Trading</h3>
+          <div id="sim-controls">
+            <select id="sim-coin" disabled></select>
+            <input id="sim-amount" placeholder="Jumlah (fiat) untuk beli/jual" disabled />
+            <button id="btn-buy" disabled>Beli (Market)</button>
+            <button id="btn-sell" disabled>Jual (Market)</button>
+          </div>
+          <h4>Riwayat Transaksi</h4>
+          <table id="trades-table"><thead><tr><th>Waktu</th><th>Koin</th><th>Tipe</th><th>Jumlah (fiat)</th><th>Harga</th></tr></thead><tbody></tbody></table>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <small>Data harga dari CoinGecko API. Versi publik ini <strong>tidak</strong> menyimpan data lokal; cocok untuk hosting statis.</small>
+    </footer>
+  </div>
+</div>
+
+  <!-- Help modal -->
+  <div id="help-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-overlay" id="help-overlay"></div>
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <button id="help-close" class="close-btn" aria-label="Tutup">×</button>
+      <h2 id="help-title">Bantuan — Kaldif Crypto Simulator</h2>
+      <div class="help-body">
+        <!-- Help content is populated from app.js but provide basic static fallback -->
+        <section>
+          <h3>Apa itu Kaldif Crypto Simulator?</h3>
+          <p>Kaldif adalah aplikasi edukasi untuk memantau harga kripto secara realtime, membuat prediksi sederhana menggunakan konsep matematika (pertidaksamaan dan nilai mutlak), dan melakukan simulasi trading dengan data yang disimpan di browser Anda.</p>
+        </section>
+        <section>
+          <h3>Cara mulai</h3>
+          <ol>
+            <li>Daftar dengan memilih username dan password lalu tekan <strong>Daftar</strong>.</li>
+            <li>Login menggunakan kredensial Anda. Setelah login, dashboard akan muncul.</li>
+            <li>Gunakan panel <em>Kontrol</em> untuk mengatur currency, refresh interval (detik/menit/jam), target profit, dan stop loss. Anda juga dapat mengubah saldo awal di "Mulai saldo simulasi".</li>
+          </ol>
+        </section>
+        <section>
+          <h3>Fitur utama</h3>
+          <ul>
+            <li><strong>Harga Realtime:</strong> daftar top 50 koin dari CoinGecko.</li>
+            <li><strong>Histori Harga:</strong> pilih koin untuk melihat historis harga 10 hari (daily) pada panel Histori Harga.</li>
+            <li><strong>Simulator:</strong> beli/jual market order dengan saldo simulasi. Data dapat disimpan lokal jika opsi diaktifkan.</li>
+            <li><strong>Volatilitas & Zone:</strong> indikator SAFE / CAUTION / DANGER berdasarkan deviasi dari rata-rata dan volatilitas.</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Penjelasan teknis singkat</h3>
+          <p>Prediksi SMA: hitung SMA singkat (mis. 5) dan panjang (mis. 20). Jika |SMA_short - SMA_long|/SMA_long &gt; ambang (contoh 1%) → sinyal. Untuk RSI/MACD digunakan aturan oversold/overbought dan crossover.</p>
+        </section>
+        <section>
+          <h3>Privasi & Penyimpanan</h3>
+          <p>Untuk versi publik/static ini, aplikasi <strong>tidak menyimpan</strong> data akun atau simulasi ke browser atau server — semua data sesi hanya berada di memori selama halaman dibuka. Untuk kenyamanan saat koneksi terputus, aplikasi menyimpan <em>cache harga</em> (hanya harga koin) di <code>localStorage</code> agar tabel harga tetap tampil saat offline.</p>
+        </section>
+        <section>
+          <h3>Troubleshooting</h3>
+          <ul>
+            <li>Jika tombol login tidak berfungsi, jalankan halaman melalui server lokal (mis. `python -m http.server`) bukan file://</li>
+            <li>WebCrypto (SHA-256) mungkin tidak tersedia di beberapa konteks; aplikasi menggunakan fallback tetapi disarankan buka lewat HTTP(S)</li>
+            <li>Periksa Console DevTools (F12) untuk pesan error network atau CORS</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Shortcut</h3>
+          <p>Gunakan tombol <strong>Help</strong> untuk membuka bantuan. Tekan <strong>Esc</strong> untuk menutup dialog bantuan.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
